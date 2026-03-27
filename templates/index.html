@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CTFHint — AI-powered CTF coach</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161e;
+    --bg3: #1a1e2a;
+    --border: #2a2f3d;
+    --border2: #353b4f;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --green: #00ff88;
+    --green2: #00cc6a;
+    --purple: #7c6ff7;
+    --purple2: #6357e0;
+    --red: #ff4757;
+    --amber: #ffa726;
+    --cyan: #22d3ee;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* ── Layout ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 32px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg2);
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--green);
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--text2); }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    font-size: 13px;
+    color: var(--text2);
+  }
+
+  .badge-pro {
+    background: var(--purple);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-family: var(--mono);
+  }
+
+  .badge-free {
+    background: var(--bg3);
+    color: var(--text2);
+    border: 1px solid var(--border2);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 10px;
+    border-radius: 20px;
+    font-family: var(--mono);
+  }
+
+  .hint-counter {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text3);
+  }
+
+  .hint-counter span { color: var(--green); }
+
+  main {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 48px 24px;
+  }
+
+  .hero {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .hero h1 {
+    font-family: var(--mono);
+    font-size: 36px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    color: var(--green);
+  }
+
+  .hero p {
+    color: var(--text2);
+    font-size: 16px;
+    max-width: 500px;
+    margin: 0 auto;
+  }
+
+  /* ── Input panel ── */
+  .input-panel {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 32px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 16px;
+    align-items: flex-end;
+  }
+
+  .field {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  label {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text3);
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+
+  textarea {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 14px;
+    padding: 14px 16px;
+    resize: vertical;
+    min-height: 140px;
+    outline: none;
+    transition: border-color .2s;
+    line-height: 1.6;
+  }
+
+  textarea:focus { border-color: var(--green); }
+  textarea::placeholder { color: var(--text3); }
+
+  select {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    padding: 10px 14px;
+    outline: none;
+    cursor: pointer;
+    transition: border-color .2s;
+    min-width: 200px;
+  }
+
+  select:focus { border-color: var(--green); }
+
+  .btn-row {
+    display: flex;
+    gap: 10px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    font-family: var(--mono);
+    transition: opacity .15s, transform .1s;
+  }
+
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+
+  .btn-primary {
+    background: var(--green);
+    color: #0d0f14;
+  }
+
+  .btn-primary:hover:not(:disabled) { background: var(--green2); }
+
+  .btn-pro {
+    background: var(--purple);
+    color: #fff;
+  }
+
+  .btn-pro:hover:not(:disabled) { background: var(--purple2); }
+
+  .btn-outline {
+    background: transparent;
+    color: var(--text2);
+    border: 1px solid var(--border2);
+  }
+
+  .btn-outline:hover { border-color: var(--text2); color: var(--text); }
+
+  /* ── Results ── */
+  #results { display: none; }
+
+  .result-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    font-family: var(--mono);
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .tag-category { background: rgba(124,111,247,.15); color: var(--purple); border: 1px solid rgba(124,111,247,.3); }
+  .tag-easy     { background: rgba(0,255,136,.1);   color: var(--green);  border: 1px solid rgba(0,255,136,.25); }
+  .tag-medium   { background: rgba(255,167,38,.1);  color: var(--amber);  border: 1px solid rgba(255,167,38,.25); }
+  .tag-hard     { background: rgba(255,71,87,.1);   color: var(--red);    border: 1px solid rgba(255,71,87,.25); }
+
+  .techniques {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+
+  .technique-tag {
+    font-size: 12px;
+    font-family: var(--mono);
+    padding: 3px 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--cyan);
+  }
+
+  /* ── Hint cards ── */
+  .hints-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .hint-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+
+  .hint-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    cursor: pointer;
+    user-select: none;
+    transition: background .15s;
+  }
+
+  .hint-header:hover { background: var(--bg3); }
+
+  .hint-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .hint-num {
+    width: 24px; height: 24px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700;
+  }
+
+  .hint-1 .hint-num { background: rgba(0,255,136,.15); color: var(--green); }
+  .hint-2 .hint-num { background: rgba(255,167,38,.15); color: var(--amber); }
+  .hint-3 .hint-num { background: rgba(255,71,87,.15);  color: var(--red); }
+
+  .hint-1 .hint-label { color: var(--green); }
+  .hint-2 .hint-label { color: var(--amber); }
+  .hint-3 .hint-label { color: var(--red); }
+
+  .hint-chevron {
+    color: var(--text3);
+    transition: transform .2s;
+    font-size: 12px;
+  }
+
+  .hint-card.open .hint-chevron { transform: rotate(180deg); }
+
+  .hint-body {
+    display: none;
+    padding: 0 18px 16px;
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.7;
+    border-top: 1px solid var(--border);
+  }
+
+  .hint-card.open .hint-body { display: block; padding-top: 14px; }
+
+  /* ── Tools & Resources ── */
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+
+  .info-box {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+  }
+
+  .info-box h3 {
+    font-family: var(--mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--text3);
+    margin-bottom: 10px;
+  }
+
+  .info-box ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .info-box li {
+    font-size: 13px;
+    color: var(--text2);
+    font-family: var(--mono);
+    padding-left: 14px;
+    position: relative;
+  }
+
+  .info-box li::before {
+    content: '›';
+    position: absolute;
+    left: 0;
+    color: var(--green);
+  }
+
+  /* ── Walkthrough (pro) ── */
+  .walkthrough-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 28px;
+  }
+
+  .walkthrough-container h3 {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--purple);
+    margin-bottom: 16px;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+
+  .step {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+    align-items: flex-start;
+  }
+
+  .step-num {
+    min-width: 28px; height: 28px;
+    border-radius: 50%;
+    background: rgba(124,111,247,.15);
+    border: 1px solid rgba(124,111,247,.3);
+    color: var(--purple);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .step-content h4 {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .step-content p {
+    font-size: 13px;
+    color: var(--text2);
+    margin-bottom: 6px;
+  }
+
+  .step-cmd {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: var(--cyan);
+    margin-top: 6px;
+  }
+
+  /* ── Pro upsell ── */
+  .upsell {
+    background: linear-gradient(135deg, rgba(124,111,247,.1), rgba(0,255,136,.05));
+    border: 1px solid rgba(124,111,247,.3);
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    margin-top: 24px;
+  }
+
+  .upsell h3 {
+    font-family: var(--mono);
+    font-size: 18px;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+
+  .upsell p {
+    color: var(--text2);
+    font-size: 14px;
+    margin-bottom: 20px;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .upsell-features {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: var(--text2);
+  }
+
+  .upsell-feature::before { content: '✓ '; color: var(--green); }
+
+  /* ── Loading ── */
+  .loading {
+    display: none;
+    text-align: center;
+    padding: 40px;
+  }
+
+  .loading.active { display: block; }
+
+  .spinner {
+    width: 36px; height: 36px;
+    border: 2px solid var(--border);
+    border-top-color: var(--green);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    margin: 0 auto 16px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .loading p {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text3);
+  }
+
+  /* ── Error ── */
+  .error-box {
+    display: none;
+    background: rgba(255,71,87,.08);
+    border: 1px solid rgba(255,71,87,.3);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 14px;
+    color: var(--red);
+    font-family: var(--mono);
+    margin-top: 16px;
+  }
+
+  .error-box.active { display: block; }
+
+  /* ── Responsive ── */
+  @media (max-width: 600px) {
+    .topbar { padding: 14px 16px; }
+    main { padding: 28px 16px; }
+    .hero h1 { font-size: 26px; }
+    .info-grid { grid-template-columns: 1fr; }
+    .input-row { flex-direction: column; }
+    select { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">CTF<span>Hint</span>.ai</div>
+  <div class="status-bar">
+    <div class="hint-counter" id="hint-counter">Loading...</div>
+    <div id="tier-badge" class="badge-free">FREE</div>
+  </div>
+</div>
+
+<main>
+  <div class="hero">
+    <h1>Stuck on a CTF?<br>Get <em>hints</em>, not spoilers.</h1>
+    <p>AI-powered progressive hints that guide you to the solution — without ruining the challenge.</p>
+  </div>
+
+  <div class="input-panel">
+    <div class="field" style="margin-bottom:16px">
+      <label>Challenge description</label>
+      <textarea id="challenge-input" placeholder="Paste your CTF challenge here...
+
+Example: 'The login page at /login accepts a username and password. We found the source uses direct SQL query concatenation. Find the admin flag.'"></textarea>
+    </div>
+
+    <div class="input-row">
+      <div class="field">
+        <label>Category (optional)</label>
+        <select id="category-select">
+          <option value="">— Auto-detect —</option>
+          {% for cat in categories %}
+          <option value="{{ cat }}">{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="btn-row" style="margin-top:16px">
+      <button class="btn btn-primary" id="btn-hints" onclick="getHints()">
+        Get hints
+      </button>
+      <button class="btn btn-pro" id="btn-walkthrough" onclick="getWalkthrough()">
+        Full walkthrough <span style="font-size:11px;opacity:.8">[Pro]</span>
+      </button>
+      <button class="btn btn-outline" onclick="clearAll()">Clear</button>
+    </div>
+
+    <div class="error-box" id="error-box"></div>
+  </div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <p id="loading-text">Analysing challenge...</p>
+  </div>
+
+  <div id="results">
+    <div class="result-header" id="result-header"></div>
+    <div class="techniques" id="techniques"></div>
+    <div class="hints-grid" id="hints-grid"></div>
+    <div class="info-grid" id="info-grid"></div>
+    <div id="walkthrough-section"></div>
+    <div id="upsell-section"></div>
+  </div>
+
+</main>
+
+<script>
+const HINT_LABELS = ["Nudge", "Direction", "Near-solution"];
+const HINT_DESCS = ["A gentle push in the right direction", "A specific technique to explore", "Almost there — one step away"];
+
+async function updateStatus() {
+  try {
+    const res = await fetch("/api/status");
+    const data = await res.json();
+    const counter = document.getElementById("hint-counter");
+    const badge = document.getElementById("tier-badge");
+    if (data.is_pro) {
+      badge.className = "badge-pro";
+      badge.textContent = "PRO";
+      counter.innerHTML = "Unlimited hints";
+    } else {
+      badge.className = "badge-free";
+      badge.textContent = "FREE";
+      const rem = data.hints_remaining;
+      counter.innerHTML = `<span>${rem}</span>/${data.daily_limit} hints today`;
+    }
+  } catch(e) {}
+}
+
+function showLoading(text) {
+  document.getElementById("loading").classList.add("active");
+  document.getElementById("loading-text").textContent = text || "Analysing challenge...";
+  document.getElementById("results").style.display = "none";
+  document.getElementById("error-box").classList.remove("active");
+  document.getElementById("btn-hints").disabled = true;
+  document.getElementById("btn-walkthrough").disabled = true;
+}
+
+function hideLoading() {
+  document.getElementById("loading").classList.remove("active");
+  document.getElementById("btn-hints").disabled = false;
+  document.getElementById("btn-walkthrough").disabled = false;
+}
+
+function showError(msg) {
+  const el = document.getElementById("error-box");
+  el.textContent = msg;
+  el.classList.add("active");
+  hideLoading();
+}
+
+function difficultyTag(difficulty) {
+  const cls = difficulty?.toLowerCase() === "easy" ? "tag-easy"
+    : difficulty?.toLowerCase() === "hard" ? "tag-hard" : "tag-medium";
+  return `<span class="tag ${cls}">${difficulty || "Unknown"}</span>`;
+}
+
+function renderHints(data) {
+  const header = document.getElementById("result-header");
+  header.innerHTML = `
+    <span class="tag tag-category">${data.category || "Unknown"}</span>
+    ${difficultyTag(data.difficulty)}
+  `;
+
+  const techniques = document.getElementById("techniques");
+  techniques.innerHTML = (data.techniques || [])
+    .map(t => `<span class="technique-tag">${t}</span>`).join("");
+
+  const hintsGrid = document.getElementById("hints-grid");
+  const hints = data.hints || {};
+  const hintKeys = ["hint1", "hint2", "hint3"];
+  hintsGrid.innerHTML = hintKeys.map((key, i) => `
+    <div class="hint-card hint-${i+1}" onclick="toggleHint(this)">
+      <div class="hint-header">
+        <div class="hint-label">
+          <div class="hint-num">${i+1}</div>
+          Hint ${i+1}: ${HINT_LABELS[i]}
+          <span style="font-size:11px;font-weight:400;color:var(--text3)">${HINT_DESCS[i]}</span>
+        </div>
+        <div class="hint-chevron">▼</div>
+      </div>
+      <div class="hint-body">${hints[key] || "No hint available."}</div>
+    </div>
+  `).join("");
+
+  const infoGrid = document.getElementById("info-grid");
+  infoGrid.innerHTML = `
+    <div class="info-box">
+      <h3>Suggested tools</h3>
+      <ul>${(data.tools || []).map(t => `<li>${t}</li>`).join("") || "<li>None specified</li>"}</ul>
+    </div>
+    <div class="info-box">
+      <h3>Learning resources</h3>
+      <ul>${(data.learning_resources || []).map(r => `<li>${r}</li>`).join("") || "<li>None specified</li>"}</ul>
+    </div>
+  `;
+
+  document.getElementById("walkthrough-section").innerHTML = "";
+  document.getElementById("upsell-section").innerHTML = `
+    <div class="upsell">
+      <h3>Want the full walkthrough?</h3>
+      <p>Upgrade to Pro for step-by-step solutions, unlimited hints, tool recommendations, and saved history.</p>
+      <div class="upsell-features">
+        <span class="upsell-feature">Unlimited hints</span>
+        <span class="upsell-feature">Full walkthroughs</span>
+        <span class="upsell-feature">Save progress</span>
+        <span class="upsell-feature">Tool suggester</span>
+      </div>
+      <button class="btn btn-pro" onclick="alert('Stripe integration coming soon! $7/month.')">
+        Upgrade to Pro — $7/mo
+      </button>
+    </div>
+  `;
+
+  document.getElementById("results").style.display = "block";
+  document.getElementById("results").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderWalkthrough(data) {
+  const section = document.getElementById("walkthrough-section");
+  const steps = (data.steps || []).map((s, i) => `
+    <div class="step">
+      <div class="step-num">${s.step || i+1}</div>
+      <div class="step-content">
+        <h4>${s.title || "Step " + (i+1)}</h4>
+        <p>${s.description || ""}</p>
+        ${s.command ? `<div class="step-cmd">$ ${s.command}</div>` : ""}
+      </div>
+    </div>
+  `).join("");
+
+  section.innerHTML = `
+    <div class="walkthrough-container">
+      <h3>Full walkthrough</h3>
+      <p style="font-size:14px;color:var(--text2);margin-bottom:20px">${data.overview || ""}</p>
+      ${steps}
+    </div>
+  `;
+}
+
+function toggleHint(card) {
+  card.classList.toggle("open");
+}
+
+async function getHints() {
+  const challenge = document.getElementById("challenge-input").value.trim();
+  const category = document.getElementById("category-select").value;
+
+  if (!challenge) { showError("Please paste a challenge description first."); return; }
+
+  showLoading("Analysing challenge...");
+
+  try {
+    const res = await fetch("/api/hint", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ challenge, category })
+    });
+
+    const data = await res.json();
+    hideLoading();
+
+    if (!data.success) {
+      showError(data.error || "Something went wrong.");
+      if (data.upgrade) {
+        document.getElementById("error-box").innerHTML += ' <button class="btn btn-pro" style="padding:4px 12px;font-size:12px;margin-left:8px" onclick="alert(\'Stripe coming soon!\')">Upgrade</button>';
+      }
+      return;
+    }
+
+    renderHints(data.data);
+    updateStatus();
+
+  } catch(e) {
+    showError("Network error. Is the server running?");
+  }
+}
+
+async function getWalkthrough() {
+  const challenge = document.getElementById("challenge-input").value.trim();
+  const category = document.getElementById("category-select").value;
+
+  if (!challenge) { showError("Please paste a challenge description first."); return; }
+
+  showLoading("Generating full walkthrough...");
+
+  try {
+    const res = await fetch("/api/walkthrough", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ challenge, category })
+    });
+
+    const data = await res.json();
+    hideLoading();
+
+    if (!data.success) {
+      showError(data.error || "Something went wrong.");
+      return;
+    }
+
+    document.getElementById("results").style.display = "block";
+    renderWalkthrough(data.data);
+    document.getElementById("results").scrollIntoView({ behavior: "smooth" });
+
+  } catch(e) {
+    showError("Network error. Is the server running?");
+  }
+}
+
+function clearAll() {
+  document.getElementById("challenge-input").value = "";
+  document.getElementById("category-select").value = "";
+  document.getElementById("results").style.display = "none";
+  document.getElementById("error-box").classList.remove("active");
+  document.getElementById("loading").classList.remove("active");
+}
+
+updateStatus();
+</script>
+</body>
+</html>
